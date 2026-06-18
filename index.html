@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KURLY 수출 서류 자동 체크</title>
+<style>
+:root{ color-scheme: light;
+ --kp:#5f0080; --kp2:#8e2de2; --kp-deep:#3d0050; --kp-soft:#f4ecfa; --kp-soft2:#faf6fe;
+ --bg:#faf8fc; --card:#fff; --ink:#241a2b; --sub:#7a7186; --line:#ece7f2;
+ --red:#c0392b; --green:#1e8a4c; --amber:#b8860b;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:14px;line-height:1.6}
+.topbar{height:60px;background:linear-gradient(100deg,var(--kp) 0%,var(--kp2) 100%);color:#fff;display:flex;align-items:center;gap:14px;padding:0 22px;position:sticky;top:0;z-index:20;box-shadow:0 2px 14px rgba(95,0,128,.18)}
+.logo{font-weight:800;letter-spacing:.5px;font-size:20px}
+.topbar .t{font-size:14px;font-weight:600;opacity:.96}
+.topbar .t small{display:block;font-size:11px;font-weight:400;opacity:.75}
+.topbar .spacer{flex:1}
+.topbar .pill{background:rgba(255,255,255,.16);border-radius:20px;padding:5px 13px;font-size:12px;font-weight:600}
+.wrap{display:flex;min-height:calc(100vh - 60px)}
+.side{width:330px;flex:none;border-right:1px solid var(--line);background:#fff;padding:16px;height:calc(100vh - 60px);position:sticky;top:60px;display:flex;flex-direction:column}
+.main{flex:1;padding:24px 28px;max-width:940px}
+h2{font-size:15px;font-weight:700;margin:0 0 10px;letter-spacing:-.2px}
+.tag{font-size:12px;color:var(--sub)}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 1px 3px rgba(36,26,43,.04)}
+.sec h2{display:flex;align-items:center;gap:8px}
+.sec h2 .pin{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;font-size:12px;color:#fff;border-radius:8px;background:var(--kp)}
+.plist{list-style:none;margin:6px 0 0;padding:0;overflow-y:auto;flex:1}
+.plist li{padding:9px 10px;border-radius:11px;cursor:pointer;margin-bottom:3px;font-size:12.5px;border:1px solid transparent;display:flex;align-items:center;gap:9px;transition:.12s}
+.plist li:hover{background:var(--kp-soft2)}
+.plist li.active{background:var(--kp-soft);border-color:#e0cdf0}
+.plist li.active .nm{color:var(--kp);font-weight:700}
+.plist li .nm{flex:1;line-height:1.3}
+.plist li .nm small{display:block;color:var(--sub);font-weight:400;font-size:10.5px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 0 3px rgba(0,0,0,.04)}
+.d-low{background:#46b06a}.d-mid{background:#e0a52a}.d-high{background:#e2682a}.d-veryhigh{background:#c0392b}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--kp);color:#fff;border:none;border-radius:10px;padding:9px 15px;font-size:13px;font-weight:600;cursor:pointer;transition:.12s}
+.btn:hover{background:var(--kp-deep)}
+.btn.ghost{background:#fff;color:var(--kp);border:1.5px solid #e0cdf0}
+.btn.ghost:hover{background:var(--kp-soft)}
+.btn:disabled{opacity:.5;cursor:default}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kv{font-size:13px;background:var(--kp-soft2);border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+.kv b{display:block;color:var(--kp);font-weight:600;font-size:11px;margin-bottom:2px;text-transform:uppercase;letter-spacing:.4px}
+.badge{display:inline-block;border-radius:8px;padding:4px 11px;font-size:12px;margin:3px 5px 3px 0;border:1px solid var(--line);font-weight:500}
+.badge.req{background:#fdeaea;border-color:#f3c2c2;color:#a5281f}
+.badge.cond{background:#fff6e0;border-color:#f0dca0;color:#8a6400}
+.badge.base{background:var(--kp-soft);border-color:#e0cdf0;color:var(--kp)}
+.doc{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);font-size:13px}
+.doc:last-child{border-bottom:none}.doc .name{flex:1}.doc .why{color:var(--sub);font-size:11px}
+.status{font-size:12px;border:none;border-radius:9px;padding:5px 11px;cursor:pointer;font-weight:700;transition:.12s}
+.s-have{background:#e2f4e9;color:var(--green)}.s-miss{background:#fdecec;color:var(--red)}.s-na{background:#eee;color:#777}
+.risk{font-weight:800;border-radius:20px;padding:5px 13px;font-size:12px}
+.r-low{background:#d7f0df;color:#1e7a45}.r-mid{background:#fdf0c8;color:#977400}.r-high{background:#fbe0d2;color:#b3521a}.r-veryhigh{background:#fbdada;color:#b3241a}
+.hs{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px;font-weight:700;color:var(--kp-deep)}
+.note{font-size:12.5px;color:var(--sub);background:var(--kp-soft2);border-left:3px solid #d8c2ec;padding:10px 13px;border-radius:0 10px 10px 0;margin-top:8px}
+.alert{background:#fdf3f2;border-left-color:#e08a7a;color:#8a3322}
+.ok{background:#eef8f0;border-left-color:#7ac08a;color:#1e6e3c}
+label.f{display:block;font-size:12px;color:var(--sub);margin:9px 0 3px;font-weight:500}
+input[type=text],input[type=file],select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:13px;font-family:inherit;background:#fff}
+input[type=text]:focus,select:focus{outline:none;border-color:var(--kp2);box-shadow:0 0 0 3px var(--kp-soft)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chip{font-size:11.5px;border:1px solid var(--line);border-radius:20px;padding:5px 11px;cursor:pointer;user-select:none;background:#fff;transition:.12s}
+.chip.on{background:var(--kp);border-color:var(--kp);color:#fff;font-weight:600}
+.bar{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;gap:12px}
+.bar h1{font-size:22px;margin:0 0 3px;font-weight:800;letter-spacing:-.4px}
+.prog{font-size:12px;color:var(--sub)}
+.hide{display:none}
+hr{border:none;border-top:1px solid var(--line);margin:12px 0}
+.srow{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+.fbtn{font-size:11px;border:1px solid var(--line);background:#fff;border-radius:14px;padding:4px 11px;cursor:pointer;transition:.12s}
+.fbtn.on{background:var(--kp);color:#fff;border-color:var(--kp)}
+details summary{cursor:pointer;font-size:13px;font-weight:700;margin-top:6px;color:var(--kp);list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"›";display:inline-block;margin-right:6px;transition:.15s}
+details[open] summary::before{transform:rotate(90deg)}
+.smsg{font-size:11.5px;margin-top:6px}
+a{color:var(--kp)}
+/* hero / empty */
+.hero{background:linear-gradient(115deg,var(--kp) 0%,var(--kp2) 100%);color:#fff;border-radius:20px;padding:30px 30px 26px;margin-bottom:18px;box-shadow:0 8px 30px rgba(95,0,128,.22)}
+.hero h1{font-size:25px;margin:0 0 6px;font-weight:800}
+.hero p{margin:0;opacity:.9;font-size:14px;max-width:560px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;text-align:center;box-shadow:0 1px 3px rgba(36,26,43,.04)}
+.stat .n{font-size:26px;font-weight:800;line-height:1.1}
+.stat .l{font-size:11.5px;color:var(--sub);margin-top:3px}
+.stat .bardot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:middle}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin-top:4px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+</style></head>
+<body>
+<div class="topbar"><span class="logo">KURLY</span><div class="t">수출 서류 자동 체크<small>Export Compliance Checker · 해외사업</small></div><div class="spacer"></div><div class="pill">🇺🇸 미국 · 48품목</div></div>
+<div class="wrap">
+<aside class="side">
+  <input type="text" id="q" placeholder="🔍 상품명·마스터코드·HS 검색">
+  <div class="srow" id="filters" style="margin-top:10px"></div>
+  <div class="tag" id="cnt" style="margin-bottom:4px"></div>
+  <ul class="plist" id="plist"></ul>
+  <hr>
+  <details><summary>＋ 새 상품 등록 (COI → Drive 폴더)</summary>
+    <label class="f">국가</label>
+    <select id="nCountry"><option>미국</option><option>싱가포르</option><option>홍콩</option></select>
+    <label class="f">상품명 (KR)</label><input type="text" id="nName" placeholder="예: 닭갈비 볶음밥">
+    <div class="grid2"><div><label class="f">goods id / 링크</label><input type="text" id="nLink" placeholder="1001703276"></div>
+    <div><label class="f">마스터코드</label><input type="text" id="nMaster" placeholder="M0000..."></div></div>
+    <label class="f">UPC</label><input type="text" id="nUpc" placeholder="UPC (선택)">
+    <label class="f">속성 (분기 조건)</label><div class="chips" id="nChips"></div>
+    <label class="f">COI 파일 첨부</label><input type="file" id="nFile">
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn ghost" id="nGo">미리보기</button>
+      <button class="btn" id="nUp">＋ Drive 폴더 생성 + COI</button>
+    </div>
+    <div class="smsg" id="nMsg"></div>
+  </details>
+  <details><summary>⚙ 연동 설정</summary>
+    <label class="f">Apps Script 웹앱 URL (/exec)</label>
+    <input type="text" id="epUrl" placeholder="https://script.google.com/macros/s/.../exec">
+    <div style="margin-top:8px"><button class="btn ghost" id="epSave">저장</button></div>
+    <div class="smsg" id="epMsg"></div>
+  </details>
+</aside>
+<main class="main">
+  <div id="empty">
+    <div class="hero"><h1>상품을 선택하세요 👋</h1><p>왼쪽 목록에서 상품을 고르거나 새 상품을 등록하면 HS·HTS 분류, 적용 규정, 필요 서류 체크리스트가 자동으로 생성됩니다.</p></div>
+    <div class="stats" id="stats"></div>
+    <div class="sec"><h2><span class="pin">i</span>위험도 기준</h2>
+      <div class="legend">
+        <span><i class="bardot" style="background:#c0392b"></i>매우높음 — USDA 육류·SIMP 수산·분류 오류, 즉시 조치</span>
+        <span><i class="bardot" style="background:#e2682a"></i>높음 — 분류 수정 필요</span>
+        <span><i class="bardot" style="background:#e0a52a"></i>중 — 증빙 보완·판정 애매</span>
+        <span><i class="bardot" style="background:#46b06a"></i>저 — FDA PN만 챙기면 안정</span>
+      </div></div>
+  </div>
+  <div class="bar" id="head" style="display:none">
+    <div><h1 id="title"></h1><div class="tag" id="subtitle"></div></div>
+    <div id="riskWrap"></div>
+  </div>
+  <div id="content" class="hide">
+    <section class="sec" id="noteSec"><h2><span class="pin" style="background:var(--red)">⚠</span>핵심 이슈 · 조치</h2><div id="noteBody"></div></section>
+    <section class="sec" id="folderSec"><h2><span class="pin" style="background:var(--green)">📁</span>Drive 폴더</h2><div id="folderBody"></div></section>
+    <section class="sec"><h2><span class="pin">②</span>속성</h2><div class="grid2" id="attrs"></div></section>
+    <section class="sec"><h2><span class="pin" style="background:var(--green)">③</span>HS · HTS 분류</h2>
+      <div class="grid2"><div class="kv"><b>HSK · 한국 수출신고 10</b><span class="hs" id="hsk"></span></div>
+      <div class="kv"><b>HTS · 미국 통관 10</b><span class="hs" id="hts"></span></div></div>
+      <div class="note" id="hsBasis"></div></section>
+    <section class="sec"><h2><span class="pin" style="background:#d2691e">④</span>적용 규정</h2><div id="regs"></div></section>
+    <section class="sec"><div style="display:flex;justify-content:space-between;align-items:center">
+      <h2 style="margin:0"><span class="pin" style="background:var(--red)">📋</span>필요 서류 체크리스트</h2><span class="prog" id="prog"></span></div>
+      <div style="margin-top:10px" id="docs"></div>
+      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn ghost" id="scanBtn">📁 필수서류 폴더 스캔</button>
+        <button class="btn ghost" id="copyBtn">목록 복사</button>
+        <button class="btn ghost" onclick="window.print()">인쇄 / PDF</button></div>
+      <div class="smsg" id="scanMsg"></div>
+      <div class="note">연동 설정에 URL을 넣으면 Drive '필수서류' 폴더를 스캔해 보유/누락을 자동 표시합니다. (미연동 시 수동 토글)</div>
+    </section>
+  </div>
+</main></div>
+<script>
+const ATTRS=[{k:"cooked",t:"가열완료"},{k:"frozen",t:"냉동/냉장"},{k:"ambient",t:"상온유통"},{k:"meat",t:"축산물"},{k:"meatLow",t:"축산<2%·청정국"},{k:"egg",t:"계란(액란)"},{k:"dairy",t:"유제품"},{k:"seafood",t:"수산물"},{k:"simp",t:"SIMP 필수종"},{k:"mmpa",t:"MMPA HS"},{k:"lowacid",t:"저산성(pH>4.6)"},{k:"allergen",t:"알레르겐"}];
+const PRODUCTS=[{"no": 1, "id": "goraesa", "name": "[고래사] 야채듬뿍 꼬마바", "sup": "(주)고래사", "code": "M00000047091", "hts": "1604.20.5010", "hsk": "1604.20-0000", "basis": "가열조리 어묵=Ch.16. HTS 1604.20.5010 fish cakes. 글루텐프리.", "risk": "mid", "conf": "높음", "note": "MMPA Comparable Finding 확인(1604.20). SIMP 가능성 낮음.", "attr": {"seafood": 1, "cooked": 1, "frozen": 1, "mmpa": 1, "allergen": 1}}, {"no": 2, "id": "nakji", "name": "[압구정낙지] 낙지 볶음 500g", "sup": "(주)경한글로벌", "code": "M00000107096", "hts": "1605.55.0500", "hsk": "1605.55-0000", "basis": "조제 낙지=1605.55. MMPA 제외. 육류 호주산<2%.", "risk": "mid", "conf": "높음", "note": "소고기엑기스 라벨 제거하되 실제 성분 있으면 CBP 지적 리스크.", "attr": {"seafood": 1, "cooked": 1, "frozen": 1, "meat": 1, "meatLow": 1}}, {"no": 3, "id": "jugkumi", "name": "[압구정주꾸미] 주꾸미 볶음 500g", "sup": "(주)경한글로벌", "code": "M00000106365", "hts": "1605.55.0500", "hsk": "1605.55-0000", "basis": "주꾸미=Octopus→1605.55. 분류 정확.", "risk": "low", "conf": "높음", "note": "FDA PN·FFR. 중금속(카드뮴) 샘플링 리스크.", "attr": {"seafood": 1, "cooked": 1, "frozen": 1}}, {"no": 4, "id": "jaecheop", "name": "[섬진강] 재첩국", "sup": "(주)경한글로벌", "code": "M00000086190", "hts": "2104.10.0040", "hsk": "2104.10-0000", "basis": "액상 수프=2104.10. 재첩 SIMP 아님.", "risk": "low", "conf": "높음", "note": "상온유통이면 LACF 검토. 냉동이면 면제.", "attr": {"seafood": 1, "cooked": 1, "frozen": 1, "lowacid": 1, "allergen": 1}}, {"no": 5, "id": "gomae", "name": "[고메공방] 플레인 계란빵", "sup": "(주)고메공방", "code": "M00000157857", "hts": "1905.90.9060", "hsk": "1905.90-0000", "basis": "베이커리=1905.90. 구운 계란은 USDA 대상 아님(FDA 관할).", "risk": "low", "conf": "높음", "note": "라벨 Allergen: Egg/Wheat/Milk.", "attr": {"cooked": 1, "egg": 1, "allergen": 1}}, {"no": 6, "id": "yunseoul-deul", "name": "[윤서울] 생들기름면", "sup": "(주)그린오션", "code": "M00000160669", "hts": "1902.30.0060", "hsk": "1902.30-0000", "basis": "조리식 밀키트=1902.30.", "risk": "low", "conf": "높음", "note": "생면이면 소비기한/저온유통 주의.", "attr": {"cooked": 1, "allergen": 1}}, {"no": 7, "id": "yunseoul-namul", "name": "[윤서울] 모둠나물면", "sup": "(주)그린오션", "code": "M00000249466", "hts": "1902.30.0060", "hsk": "1902.30-0000", "basis": "조리식 밀키트=1902.30.", "risk": "low", "conf": "높음", "note": "산나물 식물명·학명 서류.", "attr": {"cooked": 1, "allergen": 1}}, {"no": 8, "id": "mamari-deulkkae", "name": "[마마리] 들깨 미역국", "sup": "(주)넥스트키친", "code": "MK0000119471", "hts": "2104.10.0040", "hsk": "2104.10-0000", "basis": "수프=2104.10. 멸치 함유.", "risk": "low", "conf": "높음", "note": "멸치 SIMP 가능성·Fish allergen 표기.", "attr": {"seafood": 1, "cooked": 1, "lowacid": 1, "allergen": 1}}, {"no": 9, "id": "mamari-ojingeo", "name": "[마마리] 오징어 무국", "sup": "(주)넥스트키친", "code": "M00000073427", "hts": "2104.10.0040", "hsk": "2104.10-0000", "basis": "수프=2104.10. 단 오징어>20%면 1605.54(MMPA) 재분류 리스크.", "risk": "mid", "conf": "중", "note": "오징어 함량 자료 준비. FDA LACF 검토.", "attr": {"seafood": 1, "cooked": 1, "lowacid": 1, "allergen": 1}}, {"no": 10, "id": "mamari-siraegi", "name": "[마마리] 시래기 된장국", "sup": "(주)넥스트키친", "code": "M00000105599", "hts": "2104.10.0040", "hsk": "2104.10-0000", "basis": "수프=2104.10. 된장 발효식품.", "risk": "low", "conf": "높음", "note": "FDA PN·FSVP.", "attr": {"cooked": 1}}, {"no": 11, "id": "jeonju-kal", "name": "[전주 베테랑] 칼국수", "sup": "(주)넥스트키친", "code": "MK0000088325", "hts": "1902.30.0060", "hsk": "1902.30-0000", "basis": "면+스프 밀키트=1902.30.", "risk": "low", "conf": "높음", "note": "스프분말 멸치·가쓰오부시 포함 여부 확인.", "attr": {"cooked": 1, "allergen": 1}}, {"no": 12, "id": "bang-milmyeon", "name": "[방방곡곡] 부산식 밀면 2인분", "sup": "(주)넥스트키친", "code": "M00000053634", "hts": "1902.30.0060", "hsk": "1902.30-0000", "basis": "밀키트=1902.30. 육류<2%+청정국→USDA 면제 조건.", "risk": "mid", "conf": "높음", "note": "육류<2% 증빙·원산지·카제인 Milk allergen 필수. 레시피 고정 관리.", "attr": {"cooked": 1, "meat": 1, "meatLow": 1, "dairy": 1, "allergen": 1}}, {"no": 13, "id": "udon-original", "name": "[우동카덴] 오리지널 우동", "sup": "(주)넥스트키친", "code": "MK0000097405", "hts": "1902.30.0060", "hsk": "1902.30-0000", "basis": "우동=조리식 면 1902.30.", "risk": "mid", "conf": "높음", "note": "가쓰오부시(Tuna)면 Harvest Cert 필수.", "attr": {"cooked": 1, "seafood": 1, "simp": 1, "allergen": 1}}, {"no": 14, "id": "udon-bukkake", "name": "[우동카덴] 붓카케 냉우동", "sup": "(주)넥스트키친", "code": "MK0000127266", "hts": "1902.30.0060", "hsk": "1902.30-0000", "basis": "냉우동=1902.30.", "risk": "mid", "conf": "높음", "note": "쓰유 가쓰오부시(Tuna) Harvest Cert.", "attr": {"cooked": 1, "seafood": 1, "simp": 1, "allergen": 1}}, {"no": 15, "id": "miro-tteok", "name": "[미로식당] 쌀 떡볶이", "sup": "(주)넥스트키친", "code": "M00000226194", "hts": "1901.90.9195", "hsk": "1901.90-9091", "basis": "쌀떡=1901.90(HSK 관행). 대안 1904.90.0140.", "risk": "low", "conf": "높음", "note": "고추장 색소·보존료 FDA 승인성분 확인.", "attr": {"cooked": 1}}, {"no": 16, "id": "ddobo", "name": "[또보겠지] 떡볶이 오리지널", "sup": "(주)넥스트키친", "code": "M00000008327", "hts": "1901.90.9195", "hsk": "1901.90-9091", "basis": "쌀떡 떡볶이. 수산·육류 無 컨펌.", "risk": "low", "conf": "높음", "note": "FDA PN·FSVP.", "attr": {"cooked": 1}}, {"no": 17, "id": "collins-abalone", "name": "[콜린스다이닝] 전복솥밥 키트", "sup": "(주)넥스트키친", "code": "M00000202012", "hts": "1605.57.0000", "hsk": "1605.57-0000", "basis": "쌀 미포함, 전복 essential→1605.57. CITES 비대상.", "risk": "veryhigh", "conf": "높음", "note": "Abalone SIMP 필수: Harvest Cert+IFTP. 문어(중국)·고둥(불가리아) 원산지·학명. 현 2106.90 수정 권장.", "attr": {"seafood": 1, "simp": 1, "cooked": 1, "allergen": 1}}, {"no": 18, "id": "saebyeok", "name": "[조서형의 새벽종] 산채나물 비빔밥", "sup": "(주)노호", "code": "M00000683508", "hts": "1904.90.0140", "hsk": "1904.90-0000", "basis": "조리 쌀밥 meal kit=1904.90.", "risk": "low", "conf": "높음", "note": "산채 학명 문서. 고추장 성분 기준.", "attr": {"cooked": 1, "allergen": 1}}, {"no": 19, "id": "haearam", "name": "[해아람] 공주밤 설기", "sup": "(주)더라온에프앤비", "code": "M00000401977", "hts": "1905.90.9060", "hsk": "1901.90-9091", "basis": "쌀 설기떡=1901.90. 대안 1904.90.", "risk": "low", "conf": "높음", "note": "밤 국산 가공품, APHIS 대상 아님.", "attr": {"cooked": 1}}, {"no": 20, "id": "gatjieun", "name": "[갓지은] 서리태 콩찰떡", "sup": "(주)더라온에프앤비", "code": "M00000314083", "hts": "1901.90.9195", "hsk": "1901.90-9091", "basis": "찹쌀떡=1901.90.", "risk": "low", "conf": "높음", "note": "Allergen: Soy.", "attr": {"cooked": 1, "allergen": 1}}, {"no": 21, "id": "mokran-jajang", "name": "[이연복의 목란] 짜장면 2인분", "sup": "(주)더목란", "code": "M00000251678", "hts": "1902.30.0060", "hsk": "1902.30-0000", "basis": "채식 짜장→USDA 회피. 1902.30.", "risk": "low", "conf": "높음", "note": "라벨 'Vegetarian' 명시 권장.", "attr": {"cooked": 1, "allergen": 1}}, {"no": 22, "id": "mokran-jjamppong", "name": "[이연복의 목란] 짬뽕 2인분", "sup": "(주)더목란", "code": "M00000251660", "hts": "1902.30.0060", "hsk": "1902.30-0000", "basis": "면 essential=1902.30. 수산 엑기스 다수.", "risk": "veryhigh", "conf": "높음", "note": "참치(Tuna)·새우(Shrimp) SIMP Harvest Cert. 간소화 위해 수산 엑기스 조정 검토.", "attr": {"cooked": 1, "seafood": 1, "simp": 1, "allergen": 1}}, {"no": 23, "id": "kf365-myeongran", "name": "[KF365] 명인 튜브 명란 120g", "sup": "(주)돛앤닻", "code": "M00000811833", "hts": "1604.32.6000", "hsk": "1604.32-0000", "basis": "양념 명란=caviar substitute 1604.32.", "risk": "veryhigh", "conf": "높음", "note": "Alaska Pollock SIMP→Harvest Cert+IFTP. MMPA Comparable Finding. sodium nitrite·착색료 FDA 확인.", "attr": {"seafood": 1, "simp": 1, "mmpa": 1, "frozen": 1, "allergen": 1}}, {"no": 24, "id": "buchim-pajeon", "name": "[부침명장] 프리미엄 해물파전 300g", "sup": "(주)사옹원", "code": "M00000333302", "hts": "1905.90.9060", "hsk": "1905.90-0000", "basis": "전=1905.90. 단 수산물>50%면 Ch.16 재분류.", "risk": "mid", "conf": "중", "note": "해산물<50%면 1905.90 유지. Shrimp 포함시 SIMP Harvest Cert.", "attr": {"seafood": 1, "simp": 1, "cooked": 1, "frozen": 1, "allergen": 1}}, {"no": 25, "id": "goraesa-kimchi-udon", "name": "[고래사어묵] 김치 우동 전골", "sup": "(주)어나더테이블", "code": "MK0000090388", "hts": "1902.30.0060", "hsk": "1902.30-0000", "basis": "면 essential=1902.30. 단 어묵 함량 높으면 1604.20(MMPA) 재분류 리스크.", "risk": "veryhigh", "conf": "중", "note": "가쓰오부시(Tuna) SIMP. 어육원료 학명·원산지. 김치 발효 FSVP.", "attr": {"cooked": 1, "seafood": 1, "simp": 1, "allergen": 1}}, {"no": 26, "id": "charyeonaen-shrimp", "name": "[차려낸] 새우볶음밥 4개입", "sup": "(주)엄지식품", "code": "M00000565937", "hts": "1904.90.0140", "hsk": "1904.90-0000", "basis": "볶음밥=쌀가공 1904.90 (현 1902.30 오분류).", "risk": "veryhigh", "conf": "높음", "note": "Shrimp SIMP Harvest Cert. 국산 액란→USDA Egg Permit 필수. 혼합분유(네덜란드)→Dairy Permit. 살균조건 문서 오류 확인.", "attr": {"seafood": 1, "simp": 1, "egg": 1, "dairy": 1, "cooked": 1, "allergen": 1}}, {"no": 27, "id": "yeonan-buchu-kkomak", "name": "[연안식당] 부추 꼬막 비빔장", "sup": "(주)오늘의즐거움", "code": "MK0000070691", "hts": "1605.56.0000", "hsk": "1605.56-0000", "basis": "꼬막 essential→1605.56. 한우 제거로 USDA 해소.", "risk": "mid", "conf": "높음", "note": "Milk powder 잔존시 Dairy Permit. 현 2106.90 수정 권장.", "attr": {"seafood": 1, "dairy": 1, "allergen": 1}}, {"no": 28, "id": "yeonan-dallae-kkomak", "name": "[연안식당] 달래 꼬막장", "sup": "(주)오늘의즐거움", "code": "M00000051767", "hts": "1605.56.0000", "hsk": "1605.56-0000", "basis": "꼬막 essential→1605.56. 한우 제거.", "risk": "mid", "conf": "높음", "note": "Milk 잔존 여부 확인. 달래 국산 APHIS 무관.", "attr": {"seafood": 1, "dairy": 1, "allergen": 1}}, {"no": 29, "id": "yeonan-daegu", "name": "[연안식당] 국산 대구 매운탕", "sup": "(주)오늘의즐거움", "code": "M00000051766", "hts": "2104.10.0040", "hsk": "2104.10-0000", "basis": "대구탕=2104.10(국물 essential). 대구 많으면 1604.19.", "risk": "veryhigh", "conf": "중", "note": "Pacific cod SIMP Harvest Cert+IFTP. MMPA COA 확보. 사골·비프 원산지 명확화.", "attr": {"seafood": 1, "simp": 1, "meat": 1, "cooked": 1, "lowacid": 1, "allergen": 1}}, {"no": 30, "id": "omadeng-kkochi", "name": "[오마뎅] 풍년방앗간 떡꼬치", "sup": "(주)오마뎅", "code": "M00000523976", "hts": "1901.90.9195", "hsk": "1901.90-9091", "basis": "쌀떡 꼬치=1901.90.", "risk": "low", "conf": "높음", "note": "양념 식품첨가물 확인.", "attr": {"cooked": 1}}, {"no": 31, "id": "omadeng-tteokbokki", "name": "[오마뎅] 진짜 부산 떡볶이 322g", "sup": "(주)오마뎅", "code": "MK0000119349", "hts": "1901.90.9195", "hsk": "1901.90-9091", "basis": "현 0303.80(냉동어류)은 입력오류. 쌀떡→1901.90 즉시 수정.", "risk": "high", "conf": "높음", "note": "현 분류 유지 시 허위신고·MMPA·반송 리스크. 즉시 1901.90으로 수정.", "attr": {"cooked": 1}}, {"no": 32, "id": "changeok", "name": "[창억] 호박 인절미 답례떡", "sup": "(주)창억", "code": "MK0000131947", "hts": "1901.90.9195", "hsk": "1901.90-9091", "basis": "찹쌀떡=1901.90.", "risk": "low", "conf": "높음", "note": "FDA PN.", "attr": {"cooked": 1}}, {"no": 33, "id": "mijin-memil", "name": "[광화문 미진] 메밀국수 2인분", "sup": "(주)타고", "code": "MK0000052203", "hts": "1902.30.0060", "hsk": "1902.30-0000", "basis": "메밀면 밀키트=1902.30.", "risk": "veryhigh", "conf": "높음", "note": "쇠고기양념분말 원산지 확인불가→레시피 제외 또는 청정국 교체. 가쓰오부시(Tuna)·멸치 SIMP. 유제품 Dairy Permit.", "attr": {"cooked": 1, "seafood": 1, "simp": 1, "meat": 1, "dairy": 1, "allergen": 1}}, {"no": 34, "id": "mijin-bibim", "name": "[광화문 미진] 비빔메밀 2인분", "sup": "(주)타고", "code": "MK0000052204", "hts": "1902.30.0060", "hsk": "1902.30-0000", "basis": "메밀면 비빔=1902.30. 육류 無 가정.", "risk": "mid", "conf": "높음", "note": "가쓰오부시(Tuna) Harvest Cert.", "attr": {"cooked": 1, "seafood": 1, "simp": 1, "allergen": 1}}, {"no": 35, "id": "maeumiga-kkul", "name": "[마음이가] 모듬 꿀떡", "sup": "마음이가", "code": "MK0000035494", "hts": "1901.90.9195", "hsk": "1901.90-9091", "basis": "찹쌀 꿀떡=1901.90.", "risk": "low", "conf": "높음", "note": "FDA PN.", "attr": {"cooked": 1}}, {"no": 36, "id": "ainong-cheongyang", "name": "유기농 간편 청양고추 120g 냉동", "sup": "아이농(유)", "code": "MK0000042790", "hts": "0710.80.9724", "hsk": "0710.80-0000", "basis": "냉동 채소=0710.80.", "risk": "low", "conf": "높음", "note": "APHIS Form 711 확인. 유기농이면 NOP 인증.", "attr": {"frozen": 1}}, {"no": 37, "id": "kf365-garlic", "name": "[KF365] 냉동 다진 마늘 300g", "sup": "아이농(유)", "code": "M00000339270", "hts": "0710.80.9741", "hsk": "0710.80-0000", "basis": "냉동 마늘=0710.80.", "risk": "low", "conf": "높음", "note": "가공품이라 검역 완화. FDA PN.", "attr": {"frozen": 1}}, {"no": 38, "id": "kf365-cheongyang", "name": "[KF365] 냉동 다진 청양고추 300g", "sup": "아이농(유)", "code": "M00000339271", "hts": "0710.80.9724", "hsk": "0710.80-0000", "basis": "냉동 채소=0710.80.", "risk": "low", "conf": "높음", "note": "FDA PN·FSVP.", "attr": {"frozen": 1}}, {"no": 39, "id": "kimguwon-yubu", "name": "[김구원선생] 사각 유부초밥 164g", "sup": "성호", "code": "M00000165743", "hts": "2106.90.9998", "hsk": "2106.90-0000", "basis": "조미 유부=식품조제품 2106.90.", "risk": "low", "conf": "높음", "note": "대두 원산지 표시. 조미성분 첨가물 확인.", "attr": {"allergen": 1}}, {"no": 40, "id": "charyeonaen-gondeure", "name": "[차려낸] 곤드레나물밥", "sup": "(주)한우물", "code": "M00000749378", "hts": "1904.90.0140", "hsk": "1904.90-0000", "basis": "쌀밥 essential=1904.90.", "risk": "low", "conf": "높음", "note": "곤드레 학명 필요.", "attr": {"cooked": 1}}, {"no": 41, "id": "jinsil-ureong", "name": "[진실된손맛] 우렁이 옛날 된장찌개", "sup": "(주)씨드파머스", "code": "M00000244200", "hts": "2104.10.0040", "hsk": "2104.10-0000", "basis": "수프=2104.10. 한우 제거.", "risk": "mid", "conf": "높음", "note": "멸치 SIMP 가능성. 우렁이 학명 명확화. Shellfish/Fish allergen.", "attr": {"seafood": 1, "cooked": 1, "lowacid": 1, "allergen": 1}}, {"no": 42, "id": "hanam-350", "name": "[하남주꾸미] 주꾸미 볶음 350g", "sup": "에이치엔(주)", "code": "MK0000034125", "hts": "1605.55.0500", "hsk": "1605.55-0000", "basis": "문어류 조제=1605.55.", "risk": "low", "conf": "높음", "note": "주꾸미 학명 Octopus ocellatus.", "attr": {"seafood": 1, "cooked": 1, "frozen": 1}}, {"no": 43, "id": "hanam-500", "name": "[하남주꾸미] 주꾸미 볶음 500g", "sup": "에이치엔(주)", "code": "MK0000034126", "hts": "1605.55.0500", "hsk": "1605.55-0000", "basis": "문어류 조제=1605.55.", "risk": "low", "conf": "높음", "note": "학명 증빙.", "attr": {"seafood": 1, "cooked": 1, "frozen": 1}}, {"no": 44, "id": "bebe-cod", "name": "[베베피쉬] 다진 대구살 90g 냉동", "sup": "천일에스에프", "code": "M00000433075", "hts": "0304.72.5010", "hsk": "0304.72-0000", "basis": "냉동 대구 다짐살=0304.72.", "risk": "veryhigh", "conf": "높음", "note": "Pacific cod SIMP Harvest Cert. MMPA Comparable Finding. Seafood HACCP. '이유식용' 표기 제거 권장(infant food 규정).", "attr": {"seafood": 1, "simp": 1, "mmpa": 1, "frozen": 1}}, {"no": 45, "id": "bebe-shrimp", "name": "[베베피쉬] 다진 새우살 90g 냉동", "sup": "천일에스에프", "code": "M00000433079", "hts": "0306.17.0005", "hsk": "0306.17-0000", "basis": "냉동 새우 다짐살=0306.17.", "risk": "veryhigh", "conf": "높음", "note": "Shrimp SIMP Harvest Cert. MMPA COA. Sulfite 잔류(100ppm). '이유식' 표기 제거 권장.", "attr": {"seafood": 1, "simp": 1, "mmpa": 1, "frozen": 1}}, {"no": 46, "id": "applehouse-mandu", "name": "[애플하우스] 무침 군만두", "sup": "플라스머", "code": "M00000192426", "hts": "1902.20.0040", "hsk": "1902.20-0000", "basis": "만두=stuffed pasta 1902.20.", "risk": "veryhigh", "conf": "높음", "note": "한국산 돼지 포함시 수입불가. 소고기 호주산→USDA Permit. Milk Permit. 돼지 제거 증빙.", "attr": {"meat": 1, "dairy": 1, "cooked": 1, "frozen": 1, "allergen": 1}}, {"no": 47, "id": "applehouse-instant", "name": "[애플하우스] 즉석 떡볶기", "sup": "플라스머", "code": "M00000230551", "hts": "1901.90.9195", "hsk": "1901.90-9091", "basis": "쌀떡=1901.90. 원재료 확인 필요.", "risk": "low", "conf": "중", "note": "원재료(육류·어묵 포함 여부) 확인.", "attr": {"cooked": 1}}, {"no": 48, "id": "applehouse-regular", "name": "[애플하우스] 일반 떡볶기", "sup": "플라스머", "code": "M00000192425", "hts": "1901.90.9195", "hsk": "1901.90-9091", "basis": "쌀떡=1901.90.", "risk": "low", "conf": "중", "note": "원재료 확인.", "attr": {"cooked": 1}}];
+const RISKORDER={veryhigh:0,high:1,mid:2,low:3};
+function engine(a){
+  const regs=[],docs=[],add=(arr,l,t,w)=>arr.push({label:l,type:t,why:w});
+  add(regs,"FDA Prior Notice","base","모든 미국 식품");add(regs,"FDA 시설등록(FFR)","base","2년마다 갱신");add(regs,"FSVP (수입자)","base","해외공급자검증");
+  add(docs,"상업송장 (Invoice)","공통 통관");add(docs,"포장명세서 (Packing List)","공통 통관");add(docs,"선하증권 (B/L)","공통 통관");
+  add(docs,"원산지증명","공통 통관");add(docs,"영문 라벨(Nutrition Facts·성분·중량)","FDA 라벨");add(docs,"FDA FFR 등록증","시설등록");
+  add(docs,"COI (성분명세서)","분류 근거");add(docs,"제조공정도","가공·살균");
+  if(a.meat&&a.meatLow&&a.cooked){add(regs,"USDA 면제 가능","cond","축산<2%·청정국·가열");add(docs,"축산<2% 증빙 + 가열(살균)온도·시간","USDA 면제");}
+  else if(a.meat){add(regs,"USDA APHIS Permit","req","축산물");add(docs,"USDA Permit (VSPS)","축산물");add(docs,"수의위생증명서·축종·원산지","축산물");}
+  if(a.egg){add(regs,"USDA Egg Products Permit","req","액란(국산)");add(docs,"USDA Egg Permit + 살균조건 증빙","계란");}
+  if(a.dairy){add(regs,"USDA Dairy Permit (청정국 확인)","cond","유제품");add(docs,"Milk Allergen 표기 / (해당시) Dairy Permit","유제품");}
+  if(a.simp){add(regs,"NOAA SIMP 신고","req","SIMP 필수종");add(docs,"Harvest Certificate","SIMP");add(docs,"IFTP (수산물 수입허가)","SIMP");add(docs,"어종 학명 증빙","SIMP");}
+  if(a.mmpa){add(regs,"MMPA Comparable Finding","req","해양포유류 규정");add(docs,"NOAA List of Foreign Fisheries 등재 자료","MMPA");}
+  if(a.seafood){add(docs,"Seafood HACCP","수산");}
+  if(a.lowacid&&a.ambient){add(regs,"FDA LACF/FCE 등록","req","저산성·상온");add(docs,"LACF 등록증 + SID","저산성 밀봉");}
+  else if(a.lowacid){add(regs,"LACF 면제(냉동/냉장)","cond","상온 아님");}
+  if(a.allergen){add(regs,"라벨 알레르겐 표시","base","FDA");add(docs,"영문 Allergen Declaration","알레르겐");}
+  return {regs,docs};
+}
+let current=null;
+const store={key:p=>"kurlyexp:"+p,get:p=>{try{return JSON.parse(localStorage.getItem(store.key(p)))||{}}catch(e){return{}}},set:(p,o)=>localStorage.setItem(store.key(p),JSON.stringify(o))};
+const EP={get:()=>localStorage.getItem("kurlyexp:endpoint")||"",set:v=>localStorage.setItem("kurlyexp:endpoint",v)};
+const RLABEL={low:["r-low","저"],mid:["r-mid","중"],high:["r-high","높음"],veryhigh:["r-veryhigh","매우높음"]};
+function riskBadge(r){const x=RLABEL[r]||RLABEL.mid;return `<span class="risk ${x[0]}">위험도 ${x[1]}</span>`;}
+const ALABEL={cooked:"가열완료",frozen:"냉동/냉장",ambient:"상온",meat:"축산물",meatLow:"축산<2%·청정국",egg:"계란(액란)",dairy:"유제품",seafood:"수산물",simp:"SIMP 필수종",mmpa:"MMPA HS",lowacid:"저산성",allergen:"알레르겐"};
+let lastDocs=[];
+function render(p){
+  current=p;document.getElementById("empty").classList.add("hide");
+  document.getElementById("head").style.display="flex";document.getElementById("content").classList.remove("hide");
+  document.getElementById("title").textContent=p.name;
+  document.getElementById("subtitle").textContent=(p.sup?p.sup+"  ·  ":"")+(p.code||"")+(p.link?("  ·  "+p.link):"");
+  document.getElementById("riskWrap").innerHTML=riskBadge(p.risk)+(p.conf?` <span class="prog">확신도 ${p.conf}</span>`:"");
+  const ns=document.getElementById("noteSec");
+  if(p.note){ns.classList.remove("hide");document.getElementById("noteBody").innerHTML=`<div class="note ${(p.risk==='veryhigh'||p.risk==='high')?'alert':''}">${p.note}</div>`;}else ns.classList.add("hide");
+  const fs=document.getElementById("folderSec");
+  if(p.folder){fs.classList.remove("hide");document.getElementById("folderBody").innerHTML=`<div class="note ok">상품 폴더: <a href="${p.folder}" target="_blank">열기</a>${p.docsFolder?` · 필수서류: <a href="${p.docsFolder}" target="_blank">열기</a>`:""}</div>`;}else fs.classList.add("hide");
+  const av=document.getElementById("attrs");const on=Object.keys(p.attr).filter(k=>p.attr[k]).map(k=>ALABEL[k]||k).join(", ")||"—";
+  av.innerHTML=`<div class="kv" style="grid-column:1/3"><b>분기 속성</b>${on}</div>`;
+  document.getElementById("hsk").textContent=p.hsk||"후보 확인필요";document.getElementById("hts").textContent=p.hts||"후보 확인필요";
+  document.getElementById("hsBasis").textContent=p.basis||"속성 기반 후보. 신고 전 UNI-PASS·관세사 확인 필요.";
+  const {regs,docs}=engine(p.attr);lastDocs=docs;
+  const rg=document.getElementById("regs");rg.innerHTML="";regs.forEach(r=>rg.insertAdjacentHTML("beforeend",`<span class="badge ${r.type}" title="${r.why}">${r.label}</span>`));
+  const saved=store.get(p.id);const dv=document.getElementById("docs");dv.innerHTML="";
+  docs.forEach((d,i)=>{const st=saved[i]||"miss";dv.insertAdjacentHTML("beforeend",`<div class="doc"><div class="name">${d.label}<div class="why">${d.why}</div></div><button class="status ${st==='have'?'s-have':st==='na'?'s-na':'s-miss'}" data-i="${i}">${st==='have'?'보유 ✅':st==='na'?'해당없음':'누락 ⚠️'}</button></div>`);});
+  dv.querySelectorAll(".status").forEach(b=>b.onclick=()=>{const i=b.dataset.i,s=store.get(p.id),c={miss:"have",have:"na",na:"miss"};s[i]=c[s[i]||"miss"];store.set(p.id,s);render(p);});
+  const have=docs.filter((d,i)=>(saved[i]||"miss")==="have").length,miss=docs.filter((d,i)=>(saved[i]||"miss")==="miss").length;
+  document.getElementById("prog").textContent=`보유 ${have} · 누락 ${miss} / 총 ${docs.length}`;
+  document.getElementById("copyBtn").onclick=()=>{const t=`[${p.name}] 수출 필요서류\nHTS ${p.hts} / HSK ${p.hsk}\n적용규정: ${regs.map(r=>r.label).join(", ")}\n\n`+docs.map((d,i)=>`${(saved[i]||"miss")==="have"?"[v]":"[ ]"} ${d.label} (${d.why})`).join("\n");navigator.clipboard.writeText(t);document.getElementById("copyBtn").textContent="복사됨!";setTimeout(()=>document.getElementById("copyBtn").textContent="목록 복사",1200);};
+  document.getElementById("scanMsg").textContent="";
+  document.querySelectorAll("#plist li").forEach(li=>li.classList.toggle("active",li.dataset.id===p.id));
+}
+function applyFiles(p,files){
+  const s=store.get(p.id);const names=files.map(f=>f.name.toLowerCase());
+  const match=(kw)=>names.some(n=>kw.some(k=>n.includes(k)));
+  lastDocs.forEach((d,i)=>{const L=d.label.toLowerCase();let hit=false;
+    if(L.includes("coi")) hit=match(["coi","성분","ingredient"]);
+    else if(L.includes("ffr")) hit=match(["ffr","facility"]);
+    else if(L.includes("제조공정")) hit=match(["공정","process","flow"]);
+    else if(L.includes("harvest")) hit=match(["harvest","어획"]);
+    else if(L.includes("라벨")||L.includes("label")||L.includes("allergen")) hit=match(["label","라벨","allergen"]);
+    else if(L.includes("원산지")) hit=match(["origin","원산지"]);
+    else if(L.includes("haccp")) hit=match(["haccp"]);
+    else if(L.includes("usda")) hit=match(["usda","permit"]);
+    if(hit) s[i]="have";});
+  store.set(p.id,s);render(p);
+}
+async function callEP(method,payload){
+  const url=EP.get();if(!url) throw new Error("연동 설정에 Apps Script URL을 먼저 넣어주세요.");
+  let res;
+  if(method==="GET"){res=await fetch(url+"?"+new URLSearchParams(payload).toString());}
+  else{res=await fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)});}
+  return await res.json();
+}
+let fRisk="all";
+function drawStats(){
+  const c={veryhigh:0,high:0,mid:0,low:0};PRODUCTS.forEach(p=>c[p.risk]++);
+  const cells=[["전체",PRODUCTS.length,"var(--kp)"],["매우높음",c.veryhigh,"#c0392b"],["높음",c.high,"#e2682a"],["중",c.mid,"#e0a52a"],["저",c.low,"#46b06a"]];
+  document.getElementById("stats").innerHTML=cells.map(([l,n,col])=>`<div class="stat"><div class="n" style="color:${col}">${n}</div><div class="l">${l}</div></div>`).join("");
+}
+function drawList(){
+  const q=(document.getElementById("q").value||"").toLowerCase();
+  const list=PRODUCTS.filter(p=>(fRisk==="all"||p.risk===fRisk)&&((p.name+p.code+p.hts+p.hsk).toLowerCase().includes(q)))
+    .sort((a,b)=>RISKORDER[a.risk]-RISKORDER[b.risk]||a.no-b.no);
+  const pl=document.getElementById("plist");pl.innerHTML="";
+  list.forEach(p=>pl.insertAdjacentHTML("beforeend",`<li data-id="${p.id}"><span class="dot d-${p.risk}"></span><span class="nm">${p.name}<small>${p.hts} · ${p.sup}</small></span></li>`));
+  pl.querySelectorAll("li").forEach(li=>li.onclick=()=>render(PRODUCTS.find(x=>x.id===li.dataset.id)));
+  document.getElementById("cnt").textContent=`${list.length}개 표시 (전체 ${PRODUCTS.length})`;
+}
+const fc=document.getElementById("filters");
+[["all","전체"],["veryhigh","매우높음"],["high","높음"],["mid","중"],["low","저"]].forEach(([k,t])=>{const b=document.createElement("button");b.className="fbtn"+(k==="all"?" on":"");b.textContent=t;b.onclick=()=>{fRisk=k;document.querySelectorAll(".fbtn").forEach(x=>x.classList.remove("on"));b.classList.add("on");drawList();};fc.appendChild(b);});
+document.getElementById("q").oninput=drawList;
+document.getElementById("epUrl").value=EP.get();
+document.getElementById("epSave").onclick=()=>{EP.set(document.getElementById("epUrl").value.trim());const m=document.getElementById("epMsg");m.textContent="저장됨 ✓";m.style.color="#1e7a45";};
+const nc=document.getElementById("nChips");const sel={};
+ATTRS.forEach(a=>{const c=document.createElement("span");c.className="chip";c.textContent=a.t;c.onclick=()=>{sel[a.k]=!sel[a.k];c.classList.toggle("on",sel[a.k]);};nc.appendChild(c);});
+function buildNew(){
+  const name=document.getElementById("nName").value.trim()||"신규 상품",link=document.getElementById("nLink").value.trim();
+  const attr={};Object.keys(sel).forEach(k=>{if(sel[k])attr[k]=1;});
+  const risk=(attr.simp||attr.mmpa||attr.egg||(attr.meat&&!attr.meatLow))?"veryhigh":(attr.seafood||attr.meat||attr.dairy||attr.lowacid)?"mid":"low";
+  return {id:"new_"+(link||name),name,link,sup:document.getElementById("nCountry").value,code:document.getElementById("nMaster").value.trim(),attr,hsk:null,hts:null,basis:null,risk,conf:null,note:"신규 입력 — HS/HTS는 UNI-PASS·관세사 확인 필요."};
+}
+document.getElementById("nGo").onclick=()=>render(buildNew());
+document.getElementById("nUp").onclick=async()=>{
+  const msg=document.getElementById("nMsg");const file=document.getElementById("nFile").files[0];
+  const p=buildNew();render(p);
+  if(!EP.get()){msg.style.color="#b3241a";msg.textContent="연동 설정에 Apps Script URL을 먼저 넣어주세요.";return;}
+  msg.style.color="#7a7186";msg.textContent="업로드 중…";
+  try{
+    const payload={country:document.getElementById("nCountry").value,productName:p.name,link:p.link,
+      masterCode:document.getElementById("nMaster").value.trim(),upc:document.getElementById("nUpc").value.trim(),
+      attrs:Object.keys(p.attr),hts:p.hts||"",hsk:p.hsk||"",risk:p.risk};
+    if(file){const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(",")[1]);r.onerror=rej;r.readAsDataURL(file);});
+      payload.fileName=file.name;payload.fileMime=file.type;payload.fileData=b64;}
+    const r=await callEP("POST",payload);
+    if(!r.ok){msg.style.color="#b3241a";msg.textContent="오류: "+(r.error||"실패");return;}
+    p.folder=r.productFolder;p.docsFolder=r.docsFolder;render(p);
+    if(r.files&&r.files.length)applyFiles(p,r.files);
+    msg.style.color="#1e7a45";msg.textContent="폴더 생성 완료 ✓ "+(r.files?r.files.length:0)+"개 파일";
+  }catch(e){msg.style.color="#b3241a";msg.textContent="오류: "+e.message;}
+};
+document.getElementById("scanBtn").onclick=async()=>{
+  const sm=document.getElementById("scanMsg");if(!current)return;
+  if(!EP.get()){sm.style.color="#b3241a";sm.textContent="연동 설정에 URL을 먼저 넣어주세요.";return;}
+  sm.style.color="#7a7186";sm.textContent="스캔 중…";
+  try{
+    const r=await callEP("GET",{country:current.sup&&/미국|싱가포르|홍콩/.test(current.sup)?current.sup:"미국",product:current.name});
+    if(!r.ok){sm.style.color="#b3241a";sm.textContent="오류: "+(r.error||"실패");return;}
+    if(!r.found){sm.style.color="#977400";sm.textContent="해당 상품 폴더를 못 찾았어요(폴더명이 상품명과 다를 수 있음).";return;}
+    current.folder=r.productFolder;current.docsFolder=r.docsFolder;render(current);
+    applyFiles(current,r.files||[]);
+    sm.style.color="#1e7a45";sm.textContent="스캔 완료 ✓ "+(r.files?r.files.length:0)+"개 파일 매칭";
+  }catch(e){sm.style.color="#b3241a";sm.textContent="오류: "+e.message;}
+};
+drawStats();drawList();
+</script></body></html>
